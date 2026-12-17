@@ -1,0 +1,124 @@
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+# One release at a time, so two pushes cannot pick the same version.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      release: ${{ steps.version.outputs.release }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # the tags and the history give the next version
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      # A tag vX.Y.Z gives its own version. A push to main bumps the latest
+      # tag: patch by default, minor if a commit message since then contains
+      # "[minor]", major for "[major]". "[skip release]" in the last commit
+      # builds without publishing. Pull requests build with the next patch.
+      - name: Work out the version
+        id: version
+        shell: pwsh
+        run: |
+          $release = $false
+          if ($env:GITHUB_REF_TYPE -eq "tag") {
+            $version = $env:GITHUB_REF_NAME.TrimStart("v")
+            $release = $true
+          } else {
+            $latest = git tag --list "v[0-9]*.[0-9]*.[0-9]*" --sort=-v:refname | Select-Object -First 1
+            if (-not $latest) { $latest = "v0.0.0" }
+            $major, $minor, $patch = $latest.TrimStart("v").Split(".") | ForEach-Object { [int]$_ }
+            $range = if ($latest -eq "v0.0.0") { "HEAD" } else { "$latest..HEAD" }
+            $messages = (git log $range --format=%B) -join "`n"
+            if ($messages -match "\[major\]") { $major++; $minor = 0; $patch = 0 }
+            elseif ($messages -match "\[minor\]") { $minor++; $patch = 0 }
+            else { $patch++ }
+            $version = "$major.$minor.$patch"
+            $last = git log -1 --format=%B
+            $release = ($env:GITHUB_EVENT_NAME -eq "push") -and ($last -notmatch "\[skip release\]")
+          }
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Bad version: $version" }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "release=$($release.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          Write-Host "Version $version (release: $release)"
+
+      - name: Vet
+        run: go vet ./...
+
+      # build.ps1 runs the tests before building.
+      - name: Test and build
+        shell: pwsh
+        run: ./build.ps1 -Version "${{ steps.version.outputs.version }}"
+
+      # A release must say what changed, in French and in English.
+      - name: Release notes
+        shell: pwsh
+        run: |
+          $version = "${{ steps.version.outputs.version }}"
+          $inside = $false
+          $notes = foreach ($line in Get-Content CHANGELOG.md -Encoding utf8) {
+            if ($line -like "## *") { $inside = $line.Trim() -eq "## $version"; continue }
+            if ($inside) { $line }
+          }
+          $text = ($notes -join "`n").Trim()
+          if (($text -notmatch "### English") -and "${{ steps.version.outputs.release }}" -eq "true") {
+            throw "CHANGELOG.md needs a section, with its English part, for version $version"
+          }
+          Set-Content -Path bin/notes.md -Value $text -Encoding utf8
+
+      - name: Checksum
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash bin/universal-battery-icons.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  universal-battery-icons.exe" | Out-File -Encoding ascii bin/universal-battery-icons.exe.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: universal-battery-icons
+          path: |
+            bin/universal-battery-icons.exe
+            bin/universal-battery-icons.exe.sha256
+            bin/notes.md
+          if-no-files-found: error
+
+  release:
+    if: needs.build.outputs.release == 'true'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: universal-battery-icons
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: v${{ needs.build.outputs.version }}
+        run: |
+          # For a pushed tag the release attaches to that tag; for main,
+          # gh creates the tag on the built commit.
+          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$VERSION" universal-battery-icons.exe universal-battery-icons.exe.sha256 --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$VERSION" universal-battery-icons.exe universal-battery-icons.exe.sha256 \
+              --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$VERSION" --notes-file notes.md
+          fi

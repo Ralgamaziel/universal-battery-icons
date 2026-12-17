@@ -1,0 +1,32 @@
+name: Release notes
+
+# Copies each section of CHANGELOG.md into the notes of the matching
+# release, so a correction of the changelog reaches the releases too.
+on:
+  push:
+    branches: [main]
+    paths: [CHANGELOG.md, .github/workflows/notes.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Update the notes of the releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          mkdir notes
+          awk '/^## /{file = "notes/" $2; next} file {print > file}' CHANGELOG.md
+          for file in notes/*; do
+            version="v${file#notes/}"
+            if gh release view "$version" --repo "$REPO" >/dev/null 2>&1; then
+              gh release edit "$version" --repo "$REPO" --notes-file "$file"
+            fi
+          done
