@@ -2,6 +2,16 @@
 
 Une section `## x.y.z` par version, la plus récente en haut. Elle devient la note de la release, en français puis en anglais : une version sans les deux n'est pas publiée.
 
+## 1.19.1
+
+### Français
+
+- Les claviers, souris et casques Bluetooth sont reconnus d'après le type qu'ils déclarent à Windows, et plus seulement d'après leur nom : leur dessin s'affiche même pour un modèle au nom inconnu.
+
+### English
+
+- Bluetooth keyboards, mice and headsets are recognized from the type they declare to Windows, not only from their name: their picture shows even for a model with an unknown name.
+
 ## 1.19.0
 
 ### Français

@@ -18,15 +18,15 @@ func TestAddress(t *testing.T) {
 func TestGroup(t *testing.T) {
 	nodes := []node{
 		// A headset: the level is on its hands-free service.
-		{`BTHENUM\DEV_A1B2C3D4E5F6\7&1`, "Arctis Nova 7", -1, true},
-		{`BTHENUM\{0000111E-0000-1000-8000-00805F9B34FB}_VID&1\7&2&0&A1B2C3D4E5F6_C00000000`, "Hands-Free", 80, false},
+		{`BTHENUM\DEV_A1B2C3D4E5F6\7&1`, "Arctis Nova 7", -1, true, 0x240404, 0},
+		{`BTHENUM\{0000111E-0000-1000-8000-00805F9B34FB}_VID&1\7&2&0&A1B2C3D4E5F6_C00000000`, "Hands-Free", 80, false, 0, 0},
 		// Switched off: Windows keeps its last level.
-		{`BTHLE\DEV_112233445566\7&3`, "Souris", 40, false},
+		{`BTHLE\DEV_112233445566\7&3`, "Souris", 40, false, 0, 0},
 		// Connected, without a battery level.
-		{`BTHLE\DEV_665544332211\7&4`, "Enceinte", -1, true},
+		{`BTHLE\DEV_665544332211\7&4`, "Enceinte", -1, true, 0, 0},
 	}
 	got := group(nodes)
-	want := Device{Address: "A1B2C3D4E5F6", Name: "Arctis Nova 7", Battery: 80}
+	want := Device{Address: "A1B2C3D4E5F6", Name: "Arctis Nova 7", Battery: 80, Category: Headset}
 	if len(got) != 1 || got[0] != want {
 		t.Fatalf("group() = %+v, want [%+v]", got, want)
 	}

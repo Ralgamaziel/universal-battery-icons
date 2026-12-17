@@ -8,7 +8,7 @@ Portable Windows app that shows the battery level of wireless mice, headsets and
 - **Logitech G733** over its receiver; level computed from the voltage (`~`).
 - **SteelSeries Arctis 7** over its 2.4 GHz receiver, 2017 (`1038:1260`) and 2019 (`1038:12AD`); no charging indicator.
 - **Razer BlackShark V3** over its 2.4 GHz dongle (`1532:057A`). Asked every 5 minutes; charging is not detected. *Not tested on hardware yet.*
-- **Bluetooth devices**: any connected device whose battery level Windows shows in Settings → Bluetooth, such as the Arctis Nova 7 in Bluetooth mode, a Ugreen vertical mouse or an Akko 5075B Plus keyboard. Charging is not detected. If Windows shows no level for a device, the app cannot either. *Not tested on hardware yet.*
+- **Bluetooth devices**: any connected device whose battery level Windows shows in Settings → Bluetooth, such as the Arctis Nova 7 in Bluetooth mode, a Ugreen vertical mouse or an Akko 5075B Plus keyboard. The keyboard, mouse or headset picture comes from the type the device declares to Windows, or else from its name. Charging is not detected. If Windows shows no level for a device, the app cannot either. *Not tested on hardware yet.*
 
 If the Keychron level stays unavailable, close Keychron Launcher and other HID utilities (they can hold the receiver), then click **Actualiser**.
 

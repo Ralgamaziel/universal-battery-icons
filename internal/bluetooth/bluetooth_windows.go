@@ -3,12 +3,15 @@
 package bluetooth
 
 import (
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"log"
+	"strings"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+	"golang.org/x/sys/windows/registry"
 )
 
 var procGetDeviceProperty = windows.NewLazySystemDLL("setupapi.dll").NewProc("SetupDiGetDevicePropertyW")
@@ -22,6 +25,10 @@ var (
 	keyConnected = windows.DEVPROPKEY{
 		FmtID: windows.DEVPROPGUID{Data1: 0x83DA6326, Data2: 0x97A6, Data3: 0x4088, Data4: [8]byte{0x94, 0x53, 0xA1, 0x92, 0x3F, 0x57, 0x3B, 0x29}},
 		PID:   15,
+	}
+	keyClassOfDevice = windows.DEVPROPKEY{
+		FmtID: windows.DEVPROPGUID{Data1: 0x2BD67D8B, Data2: 0x8BEB, Data3: 0x48D5, Data4: [8]byte{0x87, 0xE0, 0x6C, 0xDA, 0x34, 0x28, 0x04, 0x0A}},
+		PID:   10,
 	}
 	keyFriendlyName = windows.DEVPROPKEY{
 		FmtID: windows.DEVPROPGUID{Data1: 0xA45C254E, Data2: 0xDF1C, Data3: 0x4EFD, Data4: [8]byte{0x80, 0x20, 0x67, 0xD1, 0x46, 0xA8, 0x50, 0xE0}},
@@ -51,7 +58,7 @@ func List() ([]Device, error) {
 	}
 	devices := group(nodes)
 	for _, d := range devices {
-		log.Printf("Bluetooth %q (%s): %d %%", d.Name, d.Address, d.Battery)
+		log.Printf("Bluetooth %q (%s): %d %%, category %d", d.Name, d.Address, d.Battery, d.Category)
 	}
 	return devices, nil
 }
@@ -80,7 +87,36 @@ func readNodes(set windows.DevInfo) ([]node, error) {
 		if name, err := windows.SetupDiGetDeviceProperty(set, data, &keyFriendlyName); err == nil {
 			n.name, _ = name.(string)
 		}
+		var cod [4]byte
+		if property(set, data, &keyClassOfDevice, cod[:]) {
+			n.cod = binary.LittleEndian.Uint32(cod[:])
+		}
+		if isDeviceNode(id) {
+			readPairing(&n, address(id))
+		}
 		nodes = append(nodes, n)
+	}
+}
+
+// pairings is where Windows records what each paired device declared.
+const pairings = `SYSTEM\CurrentControlSet\Services\BTHPORT\Parameters\Devices\`
+
+// readPairing adds what the pairing record says about the device. A Low
+// Energy appearance is only found there.
+func readPairing(n *node, addr string) {
+	if addr == "" {
+		return
+	}
+	key, err := registry.OpenKey(registry.LOCAL_MACHINE, pairings+strings.ToLower(addr), registry.QUERY_VALUE)
+	if err != nil {
+		return
+	}
+	defer key.Close()
+	if v, _, err := key.GetIntegerValue("COD"); err == nil && n.cod == 0 {
+		n.cod = uint32(v)
+	}
+	if v, _, err := key.GetIntegerValue("LEAppearance"); err == nil {
+		n.appearance = uint32(v)
 	}
 }
 

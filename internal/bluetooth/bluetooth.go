@@ -15,6 +15,8 @@ type Device struct {
 	Address string // 12 hex digits
 	Name    string
 	Battery int // percent
+	// Category is what the device declares to be, when it does.
+	Category Category
 }
 
 // node is one Windows device node belonging to a Bluetooth device. A device
@@ -25,6 +27,8 @@ type node struct {
 	name       string
 	battery    int // -1 = not on this node
 	connected  bool
+	cod        uint32 // class of device (classic), 0 = not on this node
+	appearance uint32 // appearance (Low Energy), 0 = unknown
 }
 
 var (
@@ -59,6 +63,7 @@ func group(nodes []node) []Device {
 		connected bool
 	}
 	found := make(map[string]*state)
+	cods, appearances := map[string]uint32{}, map[string]uint32{}
 	for _, n := range nodes {
 		addr := address(n.instanceID)
 		if addr == "" {
@@ -78,6 +83,12 @@ func group(nodes []node) []Device {
 		if n.battery >= 0 && n.battery <= 100 {
 			s.Battery = n.battery
 		}
+		if n.cod != 0 {
+			cods[addr] = n.cod
+		}
+		if n.appearance != 0 {
+			appearances[addr] = n.appearance
+		}
 	}
 
 	var out []Device
@@ -88,6 +99,7 @@ func group(nodes []node) []Device {
 		if s.Name == "" {
 			s.Name = i18n.T("Appareil Bluetooth")
 		}
+		s.Category = categoryOf(cods[s.Address], appearances[s.Address])
 		out = append(out, s.Device)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Address < out[j].Address })

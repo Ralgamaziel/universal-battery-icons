@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"universal-battery-icons/internal/bluetooth"
 	"universal-battery-icons/internal/hid"
 )
 
@@ -297,6 +298,26 @@ func TestBluetoothKind(t *testing.T) {
 	} {
 		if got := bluetoothKind(name); got != want {
 			t.Errorf("bluetoothKind(%q) = %v, want %v", name, got, want)
+		}
+	}
+}
+
+// What the device declares wins over its name, which is the fallback.
+func TestDeclaredKind(t *testing.T) {
+	for _, tt := range []struct {
+		category bluetooth.Category
+		name     string
+		want     Kind
+	}{
+		{bluetooth.Keyboard, "MX Keys", KindBluetoothKeyboard},
+		{bluetooth.Unknown, "Akko 5075B Plus", KindBluetoothKeyboard},
+		{bluetooth.Unknown, "MX Keys", KindBluetoothOther},
+		{bluetooth.Combo, "K400", KindBluetoothKeyboard},
+		{bluetooth.Combo, "G502", KindBluetoothMouse},
+		{bluetooth.Mouse, "Keychron K2", KindBluetoothMouse},
+	} {
+		if got := declaredKind(tt.category, tt.name); got != tt.want {
+			t.Errorf("declaredKind(%v, %q) = %v, want %v", tt.category, tt.name, got, tt.want)
 		}
 	}
 }

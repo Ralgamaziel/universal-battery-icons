@@ -316,11 +316,30 @@ func bluetoothDevice(b bluetooth.Device, now time.Time) Device {
 	return Device{
 		ID:        "BT:" + b.Address,
 		Name:      b.Name + " (BT)",
-		Kind:      bluetoothKind(b.Name),
+		Kind:      declaredKind(b.Category, b.Name),
 		Battery:   b.Battery,
 		Connected: true,
 		Updated:   now,
 	}
+}
+
+// declaredKind is what a Bluetooth device says it is, or else what its name
+// suggests.
+func declaredKind(category bluetooth.Category, name string) Kind {
+	switch category {
+	case bluetooth.Keyboard:
+		return KindBluetoothKeyboard
+	case bluetooth.Mouse:
+		return KindBluetoothMouse
+	case bluetooth.Headset:
+		return KindBluetoothHeadset
+	case bluetooth.Combo:
+		if bluetoothKind(name) == KindBluetoothMouse {
+			return KindBluetoothMouse
+		}
+		return KindBluetoothKeyboard
+	}
+	return bluetoothKind(name)
 }
 
 // bluetoothKind guesses from its name what a device is, for its icon.
