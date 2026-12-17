@@ -51,7 +51,7 @@ jobs:
             elseif ($messages -match "\[minor\]") { $minor++; $patch = 0 }
             else { $patch++ }
             $version = "$major.$minor.$patch"
-            $last = git log -1 --format=%B
+            $last = (git log -1 --format=%B) -join "`n"
             $release = ($env:GITHUB_EVENT_NAME -eq "push") -and ($last -notmatch "\[skip release\]")
           }
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Bad version: $version" }
