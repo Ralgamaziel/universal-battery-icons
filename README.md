@@ -8,7 +8,7 @@ Application Windows portable qui affiche le niveau de batterie de vos souris, ca
 
 **[Télécharger universal-battery-icons.exe](https://github.com/Ralgamaziel/universal-battery-icons/releases/latest/download/universal-battery-icons.exe)** (dernière version)
 
-Aucune installation : lancez l'exe. L'application n'est pas signée, Windows peut donc afficher un avertissement au premier lancement.
+Aucune installation : lancez l'exe. Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org) (voir la [politique de signature du code](CODE_SIGNING_POLICY.md)). La signature est en cours de mise en place : tant qu'elle n'est pas active, l'application n'est pas signée et Windows peut afficher un avertissement au premier lancement.
 
 Chaque exe est accompagné de son empreinte SHA-256 (`.sha256`).
 
@@ -33,7 +33,7 @@ En Bluetooth, tout appareil dont Windows affiche la batterie dans Paramètres > 
 - Un appareil éteint ou endormi garde son dernier niveau connu, en gris.
 
 ## Signature du code
-Voir la [politique de signature du code](CODE_SIGNING_POLICY.md).
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org). Voir la [politique de signature du code](CODE_SIGNING_POLICY.md) (*code signing policy*).
 
 ## Mises à jour
 
@@ -47,7 +47,7 @@ Portable Windows app that shows the battery level of your wireless mice, headset
 
 **[Download universal-battery-icons.exe](https://github.com/Ralgamaziel/universal-battery-icons/releases/latest/download/universal-battery-icons.exe)** (latest version)
 
-No installation: just run the exe. The app is not signed, so Windows may show a warning on first launch. Each exe comes with its SHA-256 checksum (`.sha256`).
+No installation: just run the exe. Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org) (see the [code signing policy](CODE_SIGNING_POLICY.md)). Signing is being set up: until it is active the app is not signed and Windows may show a warning on first launch. Each exe comes with its SHA-256 checksum (`.sha256`).
 
 ### Supported devices
 
@@ -69,6 +69,10 @@ Over Bluetooth, any device whose battery Windows shows in Settings > Bluetooth i
 - A left click opens the floating widget, a right click opens the menu (icon style, low battery and charge notifications, start with Windows).
 - A device that is off or asleep keeps its last known level, in gray.
 - The app is in French or English, following Windows; "Options → Langue / Language" changes it.
+
+### Code signing policy
+
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org). See the [code signing policy](CODE_SIGNING_POLICY.md).
 
 ### Updates
 
