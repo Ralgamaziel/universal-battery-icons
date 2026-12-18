@@ -187,3 +187,50 @@ func TestOtherMouseNotListed(t *testing.T) {
 		t.Fatalf("Scan() = %+v, %v", got, err)
 	}
 }
+
+// The charger raises the battery voltage: the level computed from it must not
+// be shown while the mouse charges, unless the mouse says it is full.
+func TestVoltageWhileCharging(t *testing.T) {
+	// 4150 mV: 93 % on the curve, but the mouse charges (bit 7).
+	rd, err := parseBatteryVoltage([]byte{0x10, 0x36, 0x80})
+	if err != nil || !rd.charging || !rd.chargeSkewed {
+		t.Fatalf("charging: %+v, %v", rd, err)
+	}
+	rd, err = parseBatteryVoltage([]byte{0x10, 0x36, 0x81}) // full
+	if err != nil || !rd.charging || rd.chargeSkewed || rd.level != 100 {
+		t.Fatalf("full: %+v, %v", rd, err)
+	}
+	rd, _ = parseBatteryVoltage([]byte{0x0F, 0x52, 0x00})
+	if rd.charging || rd.chargeSkewed {
+		t.Fatalf("on battery: %+v", rd)
+	}
+	if rd, _ := parseHeadsetBattery([]byte{0x10, 0x68, 0x03}); !rd.chargeSkewed {
+		t.Fatalf("headset charging: %+v", rd)
+	}
+}
+
+func TestMergeHoldsLevelWhileCharging(t *testing.T) {
+	before := []Device{{ID: "m", Connected: true, Battery: 36, Approximate: true}}
+	charging := func() []Device {
+		return []Device{{ID: "m", Connected: true, Battery: 100, Approximate: true, Charging: true, LevelHeld: true}}
+	}
+	got := Merge(before, charging())
+	if got[0].Battery != 36 || !got[0].Charging {
+		t.Fatalf("level not held: %+v", got[0])
+	}
+	if text := got[0].Detail(time.Now()); text == "" {
+		t.Fatal("no explanation for the held level")
+	}
+	// Still charging at the next scan: still the level from before.
+	if again := Merge(got, charging()); again[0].Battery != 36 {
+		t.Fatalf("second scan: %+v", again[0])
+	}
+	// Unplugged: the real level shows again.
+	if after := Merge(got, []Device{{ID: "m", Connected: true, Battery: 55}}); after[0].Battery != 55 {
+		t.Fatalf("after the charge: %+v", after[0])
+	}
+	// Started while charging: no claim of a full battery.
+	if first := Merge(nil, charging()); first[0].Battery != heldCap {
+		t.Fatalf("first scan: %+v", first[0])
+	}
+}

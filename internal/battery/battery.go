@@ -45,6 +45,9 @@ type Device struct {
 	Stale       bool          // the last query failed; Battery is the last known value
 	Approximate bool          // the level is estimated (steps or voltage)
 	Charging    bool          // the device reported that it is charging
+	// LevelHeld: the device is charging and cannot measure its level then
+	// (its voltage reads high), so Battery is the one from before the charge.
+	LevelHeld bool
 	Remaining   time.Duration // estimated time of use left on battery; 0 = unknown
 	Updated     time.Time
 }
@@ -81,6 +84,8 @@ func (d Device) Detail(now time.Time) string {
 			return i18n.T("hors ligne")
 		}
 		return i18n.T("hors ligne, ") + Ago(now.Sub(d.Updated))
+	case d.Connected && d.Charging && d.LevelHeld:
+		return i18n.T("niveau d'avant la charge")
 	case d.Connected && !d.Charging && d.Remaining > 0:
 		return fmt.Sprintf(i18n.T("≈ %s d'utilisation"), useDuration(d.Remaining))
 	}
@@ -121,6 +126,9 @@ type reading struct {
 	level       int
 	charging    bool
 	approximate bool   // computed from a voltage or a coarse level
+	// chargeSkewed: the device charges and the level was computed from its
+	// voltage, which the charger raises: the level is not to be trusted.
+	chargeSkewed bool
 	name        string // the model, when the device tells it
 }
 
@@ -143,6 +151,10 @@ var (
 	listBluetooth    = bluetooth.List
 	openDevice       = func(path string) (reportDevice, error) { return hid.OpenPath(path) }
 )
+
+// heldCap is the highest level shown for a charging device whose level cannot
+// be measured and was not known before the charge.
+const heldCap = 95
 
 // forgetAfter is how long a device that is no longer listed (receiver
 // unplugged) keeps showing its last known level.
@@ -183,6 +195,17 @@ func Merge(previous, current []Device) []Device {
 			current[i].Updated = old.Updated
 			current[i].Name = old.Name // a sleeping mouse cannot tell its model
 			current[i].Stale = true
+		}
+	}
+	for i, d := range current {
+		if !d.Connected || !d.LevelHeld {
+			continue
+		}
+		if old, ok := last[d.ID]; ok {
+			current[i].Battery, current[i].Approximate = old.Battery, old.Approximate
+		} else {
+			// Started while charging: never claim a full battery.
+			current[i].Battery = min(d.Battery, heldCap)
 		}
 	}
 
@@ -381,6 +404,7 @@ func query(dev *Device) bool {
 		}
 		dev.Battery = rd.level
 		dev.Charging = rd.charging
+		dev.LevelHeld = rd.chargeSkewed
 		if dev.Kind == KindLogitechG502 || dev.Kind == KindLogitechG733 {
 			dev.Approximate = rd.approximate
 		}

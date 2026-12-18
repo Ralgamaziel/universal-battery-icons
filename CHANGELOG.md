@@ -2,6 +2,16 @@
 
 Une section `## x.y.z` par version, la plus récente en haut. Elle devient la note de la release, en français puis en anglais : une version sans les deux n'est pas publiée.
 
+## 1.19.2
+
+### Français
+
+- Logitech G502 et G733 : pendant la charge, le niveau n'est plus faussé. La tension, relevée par le chargeur, faisait afficher 100 % au bout de quelques minutes. Le niveau d'avant la charge reste affiché (« niveau d'avant la charge ») et le vrai niveau revient au débranchement. Le G502 est donné comme chargé quand il le dit lui-même.
+
+### English
+
+- Logitech G502 and G733: the level is no longer wrong while charging. The battery voltage, raised by the charger, made the app show 100 % after a few minutes. The level from before the charge stays shown ("level from before the charge") and the real level comes back when unplugged. The G502 counts as charged when it says so itself.
+
 ## 1.19.1
 
 ### Français

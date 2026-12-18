@@ -192,7 +192,7 @@ func parseUnifiedBattery(r []byte) (reading, error) {
 	log.Printf("G502 battery: % X", r[:3])
 	rd := reading{level: int(r[0])}
 	switch r[2] {
-	case 1, 2, 3: // charging, charging slowly, complete
+	case 1, 2, 3, 4: // charging, almost full, complete, charging slowly
 		rd.charging = true
 	}
 	if rd.level == 0 {
@@ -215,7 +215,10 @@ func parseUnifiedBattery(r []byte) (reading, error) {
 }
 
 // parseBatteryVoltage decodes feature 0x1001: [millivolts (2), flags]; bit 7
-// of the flags is set while external power is connected.
+// of the flags is set while external power is connected, and then bits 0-1
+// tell whether the battery is full (1). While it charges the voltage is
+// pushed up by the charger, so the level computed from it is far too high:
+// it is only used once the mouse says the battery is full.
 func parseBatteryVoltage(r []byte) (reading, error) {
 	if len(r) < 3 {
 		return reading{}, errors.New("battery answer too short")
@@ -225,7 +228,15 @@ func parseBatteryVoltage(r []byte) (reading, error) {
 	if mv == 0 {
 		return reading{}, errors.New("mouse reported no voltage")
 	}
-	return reading{level: percent(mv, mouseCurve), charging: r[2]&0x80 != 0, approximate: true}, nil
+	rd := reading{level: percent(mv, mouseCurve), charging: r[2]&0x80 != 0, approximate: true}
+	if rd.charging {
+		if r[2]&0x03 == 1 {
+			rd.level = 100
+		} else {
+			rd.chargeSkewed = true
+		}
+	}
+	return rd, nil
 }
 
 // ---- G733 ----
@@ -253,7 +264,9 @@ func parseHeadsetBattery(r []byte) (reading, error) {
 	if r[2]&0x01 == 0 || mv < headsetCurve[len(headsetCurve)-1].mv {
 		return reading{}, errors.New("headset is off or out of range")
 	}
-	return reading{level: percent(mv, headsetCurve), charging: r[2]&0x02 != 0, approximate: true}, nil
+	// The charger raises the voltage, which would read as a full battery.
+	charging := r[2]&0x02 != 0
+	return reading{level: percent(mv, headsetCurve), charging: charging, approximate: true, chargeSkewed: charging}, nil
 }
 
 // ---- Voltage curves ----
