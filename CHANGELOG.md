@@ -6,10 +6,12 @@ Une section `## x.y.z` par version, la plus récente en haut. Elle devient la no
 
 ### Français
 
+- SteelSeries Arctis 7 : la charge s'affiche maintenant (⚡, icône bleue). Le casque ne dit pas s'il charge ; l'application le déduit quand le niveau monte d'au moins 2 points, ce qui peut prendre quelques minutes.
 - Logitech G502 et G733 : pendant la charge, le niveau n'est plus faussé. La tension, relevée par le chargeur, faisait afficher 100 % au bout de quelques minutes. Le niveau d'avant la charge reste affiché (« niveau d'avant la charge ») et le vrai niveau revient au débranchement. Le G502 est donné comme chargé quand il le dit lui-même.
 
 ### English
 
+- SteelSeries Arctis 7: charging now shows (⚡, blue icon). The headset does not say whether it charges; the app deduces it when the level climbs by 2 points or more, which can take a few minutes.
 - Logitech G502 and G733: the level is no longer wrong while charging. The battery voltage, raised by the charger, made the app show 100 % after a few minutes. The level from before the charge stays shown ("level from before the charge") and the real level comes back when unplugged. The G502 counts as charged when it says so itself.
 
 ## 1.19.1

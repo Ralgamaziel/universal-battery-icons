@@ -404,6 +404,9 @@ func query(dev *Device) bool {
 		}
 		dev.Battery = rd.level
 		dev.Charging = rd.charging
+		if dev.Kind == KindSteelSeriesArctis7 {
+			dev.Charging = guessCharging(dev.ID, rd.level, time.Now())
+		}
 		dev.LevelHeld = rd.chargeSkewed
 		if dev.Kind == KindLogitechG502 || dev.Kind == KindLogitechG733 {
 			dev.Approximate = rd.approximate
@@ -694,8 +697,10 @@ func parseBlackShark(data []byte) (level int, ok bool) {
 // ---- SteelSeries Arctis 7 ----
 
 // The headset answers [06 18] on its vendor collection with an 8-byte report
-// whose third byte is the battery level in percent (HeadsetControl). It has
-// no charging indicator. Reports starting with 07 are volume and chat-mix
+// whose third byte is the battery level in percent (HeadsetControl). Nothing
+// in it is known to say that the headset charges, so charging is deduced from
+// the level rising (see charge.go); the whole report is logged in case a
+// byte does. Reports starting with 07 are volume and chat-mix
 // events.
 // The receivers of the Arctis 7 (2017) and Arctis 7 (2019), and their vendor
 // collection (interface 5).
@@ -740,7 +745,7 @@ func parseArctis7Status(data []byte) (rd reading, ok bool, err error) {
 	if len(data) < 3 || data[0] == arctis7Event {
 		return reading{}, false, nil
 	}
-	log.Printf("Arctis 7 status: % X", data[:3])
+	log.Printf("Arctis 7 status: % X", data[:min(len(data), 8)])
 	level := int(data[2])
 	if level == 0 || level > 100 {
 		return reading{}, true, fmt.Errorf("Arctis 7 reported no battery level (%d): headset off?", level)
