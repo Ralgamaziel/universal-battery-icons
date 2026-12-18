@@ -32,6 +32,9 @@ En Bluetooth, tout appareil dont Windows affiche la batterie dans Paramètres > 
 - Un clic gauche ouvre le widget flottant, un clic droit ouvre le menu (style des icônes, notifications de batterie faible et de charge, démarrage avec Windows).
 - Un appareil éteint ou endormi garde son dernier niveau connu, en gris.
 
+## Signature du code
+Voir la [politique de signature du code](CODE_SIGNING_POLICY.md).
+
 ## Mises à jour
 
 L'application recherche une nouvelle version au démarrage puis une fois par jour, et vous prévient par une notification. Rien n'est installé sans un clic sur « Installer la version … » dans le menu ; le téléchargement est vérifié par son empreinte SHA-256. « Options → Rechercher les mises à jour » lance la vérification tout de suite.

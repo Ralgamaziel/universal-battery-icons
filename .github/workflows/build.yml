@@ -67,6 +67,40 @@ jobs:
         shell: pwsh
         run: ./build.ps1 -Version "${{ steps.version.outputs.version }}"
 
+      # Code signing, see CODE_SIGNING_POLICY.md. It runs for releases once
+      # SignPath is set up: the repository variable SIGNPATH_ORGANIZATION_ID
+      # and the secret SIGNPATH_API_TOKEN switch it on. Each request waits for
+      # its approval in SignPath.
+      - name: Upload the unsigned executable
+        if: steps.version.outputs.release == 'true' && vars.SIGNPATH_ORGANIZATION_ID != ''
+        id: unsigned
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-executable
+          path: bin/universal-battery-icons.exe
+
+      - name: Sign the executable
+        if: steps.version.outputs.release == 'true' && vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: universal-battery-icons
+          signing-policy-slug: release-signing
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion-timeout-in-seconds: 7200
+          output-artifact-directory: signed
+
+      # The checksum below is the one of the signed file, which the app's
+      # updater compares with what it downloads.
+      - name: Use the signed executable
+        if: steps.version.outputs.release == 'true' && vars.SIGNPATH_ORGANIZATION_ID != ''
+        shell: pwsh
+        run: |
+          Copy-Item signed/universal-battery-icons.exe bin/universal-battery-icons.exe -Force
+          $signature = Get-AuthenticodeSignature bin/universal-battery-icons.exe
+          if ($signature.Status -ne "Valid") { throw "The executable is not validly signed: $($signature.Status)" }
+
       # A release must say what changed, in French and in English.
       - name: Release notes
         shell: pwsh
